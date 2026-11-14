@@ -446,6 +446,9 @@ dz.addEventListener('dragleave',function(){dz.classList.remove('drag');});
 dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('drag');var f=e.dataTransfer.files[0];if(f)procFile(f);});
 function carregar(i){if(i.files[0])procFile(i.files[0]);}
 
+var ROWS_ORIG=[];  // linhas originais completas (todas as colunas)
+var COL_QTD='';    // nome exacto da coluna quantidade no ficheiro original
+
 function procFile(file){
   var r=new FileReader();
   r.onload=function(e){
@@ -458,14 +461,16 @@ function procFile(file){
     var cD=fc(['strDescArtigo','DescArtigo','Artigo']),cC=fc(['strCodArtigo','CodArtigo','Codigo']),
         cT=fc(['strAbrevTpDoc','TpDoc','Tipo']),cN=fc(['strNumero','Numero','NumDoc']),
         cDt=fc(['dtmData','Data','Date']),cQ=fc(['fltQuantidade','Quantidade','Qtd']);
-    DADOS=rows.map(function(r){
+    COL_QTD=cQ;
+    ROWS_ORIG=rows; // guardar todas as colunas originais
+    DADOS=rows.map(function(r,idx){
       var d=r[cDt],ds='';
       if(d instanceof Date)ds=d.toLocaleDateString('pt-PT');
       else if(typeof d==='string')ds=d.replace(/T.*/,'').split('-').reverse().join('/');
       else ds=String(d||'');
       return{desc:String(r[cD]||'').trim(),cod:String(r[cC]||'').trim(),
              tipo:String(r[cT]||'').trim().toUpperCase(),num:String(r[cN]||'').trim(),
-             data:ds,qtd:parseFloat(r[cQ]||0)||0};
+             data:ds,qtd:parseFloat(r[cQ]||0)||0,_idx:idx};
     }).filter(function(r){return r.cod||r.num;});
     // Mês
     var d0=(DADOS[0]||{}).data||'';var p=d0.split('/');
@@ -746,9 +751,15 @@ function exportIVV(){
 
 function exportListagem(){
   var linhas=linhasActivas();
-  var dados=linhas.map(function(r){return{Tipo:r.tipo,Numero:r.num,Data:r.data,Codigo:r.cod,Descricao:r.desc,Quantidade:r.qtd};});
+  // Reconstrói as linhas originais com as alterações (NC negativo) mas todas as colunas
+  var dados=linhas.map(function(r){
+    var orig=Object.assign({},ROWS_ORIG[r._idx]||{});
+    // Aplica quantidade corrigida (NC negativo) na coluna original
+    if(COL_QTD && orig[COL_QTD]!==undefined) orig[COL_QTD]=r.qtd;
+    return orig;
+  });
+  if(!dados.length){toast('Nenhuma linha activa para exportar.');return;}
   var ws=XLSX.utils.json_to_sheet(dados);
-  ws['!cols']=[{wch:7},{wch:22},{wch:12},{wch:10},{wch:65},{wch:12}];
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Listagem '+MES);
   XLSX.writeFile(wb,'Listagem_'+MES.replace(' ','_')+'_ManuelCosta.xlsx');
   toast('Listagem exportada!');
