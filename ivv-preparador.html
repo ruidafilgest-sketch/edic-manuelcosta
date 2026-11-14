@@ -81,6 +81,14 @@ tr:hover td{background:rgba(255,255,255,.025)}
 .sivv-qtd:focus{border-color:rgba(201,168,76,.5);background:rgba(201,168,76,.06)}
 .sivv-qtd-cell{width:110px}
 .sivv-badge{display:inline-block;padding:2px 8px;border-radius:9px;font-size:10px;font-weight:700;white-space:nowrap}
+.mestre-row td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05);color:rgba(255,255,255,.75)}
+.mestre-row:hover td{background:rgba(255,255,255,.03)}
+.tog{position:relative;display:inline-block;width:36px;height:20px}
+.tog input{opacity:0;width:0;height:0}
+.tog .sl{position:absolute;cursor:pointer;inset:0;background:rgba(255,255,255,.15);border-radius:20px;transition:.2s}
+.tog .sl:before{content:'';position:absolute;width:14px;height:14px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.tog input:checked+.sl{background:#c9a84c}
+.tog input:checked+.sl:before{transform:translateX(16px)}
 .sivv-nac{background:rgba(76,180,100,.15);color:#6de090}
 .sivv-ue{background:rgba(76,120,201,.15);color:#7ba4ff}
 .sivv-mt{background:rgba(201,168,76,.2);color:#c9a84c}
@@ -129,6 +137,30 @@ tr:hover td{background:rgba(255,255,255,.025)}
 </div>
 
 <div class="wrap">
+
+<!-- 0. TABELA MESTRE DE EXPORTAÇÃO -->
+<div class="sec">
+  <div class="sec-title"><span class="sec-num" style="background:#7b5ea7">⚙</span> Tabela Mestre — Artigos de Exportação</div>
+  <div class="card atv">
+    <p style="color:rgba(255,255,255,.55);font-size:12px;margin-bottom:14px">Estes artigos são <strong style="color:#c9a84c">excluídos automaticamente</strong> todos os meses. Desactiva os que passarem a ser declarados; a configuração fica guardada no browser.</p>
+    <div id="tbl-mestre-wrap" style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:12px" id="tbl-mestre">
+        <thead><tr style="color:rgba(255,255,255,.4);font-size:11px;text-transform:uppercase;letter-spacing:.5px">
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)">Código</th>
+          <th style="text-align:left;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)">Descrição</th>
+          <th style="text-align:center;padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.08)">Excluir?</th>
+        </tr></thead>
+        <tbody id="tbody-mestre"></tbody>
+      </table>
+    </div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-ol" onclick="mestResetAll(true)">Activar todos</button>
+      <button class="btn btn-ol" onclick="mestResetAll(false)">Desactivar todos</button>
+      <button class="btn btn-gold" onclick="mestGuardar()">💾 Guardar configuração</button>
+      <span id="mestre-ok" style="color:#2d7a4f;font-size:12px;font-weight:700;align-self:center;display:none">✓ Guardado</span>
+    </div>
+  </div>
+</div>
 
 <!-- 1. UPLOAD -->
 <div class="sec">
@@ -285,29 +317,84 @@ tr:hover td{background:rgba(255,255,255,.025)}
 
 <script>
 // ====================================================================
-// ARTIGOS DE EXPORTAÇÃO — eliminados automaticamente todos os meses
-// (grandes lotes que nunca entram na declaração IVV/AT)
+// TABELA MESTRE — lista base de artigos de exportação com descrições
 // ====================================================================
-var EXPORTACAO = {
-  'MCF403':1, // V.V Branco 0,75 Maria do Casal
-  'MCF404':1, // V.V Rosado 0,75 Maria do Casal
-  'MCF604':1, // Vinho Verde Branco 0,75 Prioritario
-  'MCF605':1, // Vinho Verde Rosado 0,75 Prioritario
-  'MCF635':1, // Vinho Verde Branco 0,75 Despassino
-  'MCF648':1, // Vinho Verde Branco 0,75 Wakaba
-  'MCF670':1, // Vinho Verde Branco 0,75 Basal
-  'MCF671':1, // Vinho Verde Rosado 0,75 Basal
-  'MCF701':1, // Vinho Verde Branco 0,75 Quatro Patas
-  'MCF702':1, // Vinho Verde Rosado 0,75 Quatro Patas
-  'MCF717':1, // Vinho Verde Branco 0,75 O2cean Breeze
-  'MCF718':1, // Vinho Verde Rosado 0,75 O2cean Breeze
-  'MCF732':1, // Vinho Branco 0,75 Vida Vestida UE
-  'MCF733':1, // Vinho Rosado 0,75 Vida Vestida UE
-  'MCF751':1, // Vinho Verde Branco 0,75 MESSIAS
-  'MCF752':1, // Vinho Verde Branco 0,75 SANTOLA
-  'MCF753':1, // Vinho Verde Branco 0,75 SONALTO
-  'MCF754':1  // Vinho Verde Branco 0,75 JOANNA
-};
+var EXPORTACAO_BASE = [
+  {cod:'MCF403', desc:'V.V Branco 0,75 Maria do Casal'},
+  {cod:'MCF404', desc:'V.V Rosado 0,75 Maria do Casal'},
+  {cod:'MCF604', desc:'Vinho Verde Branco 0,75 Prioritario'},
+  {cod:'MCF605', desc:'Vinho Verde Rosado 0,75 Prioritario'},
+  {cod:'MCF635', desc:'Vinho Verde Branco 0,75 Despassino'},
+  {cod:'MCF648', desc:'Vinho Verde Branco 0,75 Wakaba'},
+  {cod:'MCF670', desc:'Vinho Verde Branco 0,75 Basal'},
+  {cod:'MCF671', desc:'Vinho Verde Rosado 0,75 Basal'},
+  {cod:'MCF701', desc:'Vinho Verde Branco 0,75 Quatro Patas'},
+  {cod:'MCF702', desc:'Vinho Verde Rosado 0,75 Quatro Patas'},
+  {cod:'MCF717', desc:'Vinho Verde Branco 0,75 O2cean Breeze'},
+  {cod:'MCF718', desc:'Vinho Verde Rosado 0,75 O2cean Breeze'},
+  {cod:'MCF751', desc:'Vinho Verde Branco 0,75 MESSIAS'},
+  {cod:'MCF752', desc:'Vinho Verde Branco 0,75 SANTOLA'},
+  {cod:'MCF753', desc:'Vinho Verde Branco 0,75 SONALTO'},
+  {cod:'MCF754', desc:'Vinho Verde Branco 0,75 JOANNA'}
+];
+
+// Carrega configuração guardada ou usa todos activos
+var MESTRE_CFG = (function(){
+  try{var s=localStorage.getItem('ivv_mestre');return s?JSON.parse(s):null;}catch(e){return null;}
+})();
+if(!MESTRE_CFG){
+  MESTRE_CFG={};
+  EXPORTACAO_BASE.forEach(function(a){MESTRE_CFG[a.cod]=true;});
+}
+
+// Constrói o EXPORTACAO dinâmico a partir da configuração
+function reconstruirExportacao(){
+  EXPORTACAO={};
+  EXPORTACAO_BASE.forEach(function(a){
+    if(MESTRE_CFG[a.cod]) EXPORTACAO[a.cod]=1;
+  });
+}
+
+// Renderiza a tabela mestre no HTML
+function renderMestre(){
+  var tb=document.getElementById('tbody-mestre');
+  if(!tb) return;
+  tb.innerHTML='';
+  EXPORTACAO_BASE.forEach(function(a){
+    var ativo=!!MESTRE_CFG[a.cod];
+    var tr=document.createElement('tr');
+    tr.className='mestre-row';
+    tr.innerHTML='<td><code style="color:#c9a84c;font-size:11px">'+a.cod+'</code></td>'
+      +'<td>'+a.desc+'</td>'
+      +'<td style="text-align:center"><label class="tog"><input type="checkbox"'+(ativo?' checked':'')
+      +' onchange="mestToggle(\''+a.cod+'\',this.checked)"><span class="sl"></span></label></td>';
+    tb.appendChild(tr);
+  });
+}
+
+function mestToggle(cod,val){
+  MESTRE_CFG[cod]=val;
+  reconstruirExportacao();
+}
+function mestResetAll(val){
+  EXPORTACAO_BASE.forEach(function(a){MESTRE_CFG[a.cod]=val;});
+  reconstruirExportacao();
+  renderMestre();
+}
+function mestGuardar(){
+  try{localStorage.setItem('ivv_mestre',JSON.stringify(MESTRE_CFG));}catch(e){}
+  var ok=document.getElementById('mestre-ok');
+  ok.style.display='inline';
+  setTimeout(function(){ok.style.display='none';},2500);
+  reconstruirExportacao();
+  toast('Configuração guardada!');
+}
+
+// Init
+reconstruirExportacao();
+document.addEventListener('DOMContentLoaded',renderMestre);
+
+// EXPORTACAO é gerido dinamicamente por reconstruirExportacao() acima
 
 // ====================================================================
 // PADRÃO DE ARTIGOS-VINHO (baseado na Análise de Vendas IVV Out 2026)
@@ -330,7 +417,7 @@ var PADRAO_VINHO = {
   'MCF655':1,'MCF656':1,'MCF657':1,'MCF658':1,'MCF659':1,'MCF662':1,
   'MCF667':1,'MCF673':1,'MCF682':1,'MCF694':1,'MCF696':1,'MCF697':1,
   'MCF703':1,'MCF705':1,'MCF713':1,'MCF716':1,'MCF726':1,'MCF729':1,
-  'MCF738':1,'MCF740':1,'MCF750':1,'MCF763':1,'MCF764':1
+  'MCF732':1,'MCF733':1,'MCF738':1,'MCF740':1,'MCF750':1,'MCF763':1,'MCF764':1
 };
 
 // Blacklist de descrições não-vinho (para artigos ambíguos como MCF506)
