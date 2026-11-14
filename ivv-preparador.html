@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preparador Mensal IVV · Manuel Costa &amp; Filhos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Lato:wght@300;400;700&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Lato',sans-serif;background:#1a1a2e;min-height:100vh;color:#e8e8f0;padding:0 0 80px}
+.topo{background:linear-gradient(135deg,#12122a 0%,#1a1a2e 100%);border-bottom:1px solid rgba(201,168,76,.2);padding:20px 32px;display:flex;align-items:center;gap:16px}
+.topo-logo{font-family:'Playfair Display',serif;font-size:19px;color:#fff;font-weight:700}
+.topo-sub{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+.topo-badge{margin-left:auto;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.3);color:#c9a84c;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;padding:5px 14px;border-radius:20px}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.sec{margin-top:28px}
+.sec-title{font-family:'Playfair Display',serif;font-size:17px;color:#fff;margin-bottom:14px;padding-bottom:9px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:10px}
+.sec-num{background:#c9a84c;color:#1a1a2e;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'Lato',sans-serif;flex-shrink:0}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:22px 26px;margin-bottom:14px}
+.card.ok{border-color:rgba(76,201,120,.3);background:rgba(76,201,120,.04)}
+.card.atv{border-color:rgba(201,168,76,.4);background:rgba(201,168,76,.04)}
+/* UPLOAD */
+.drop{border:2px dashed rgba(201,168,76,.3);border-radius:12px;padding:36px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(201,168,76,.03)}
+.drop:hover,.drop.drag{border-color:#c9a84c;background:rgba(201,168,76,.08)}
+.drop .ico{font-size:44px;display:block;margin-bottom:10px}
+.drop p{color:rgba(255,255,255,.5);font-size:13px}
+.drop p strong{color:#c9a84c}
+/* STATS */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.st{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:12px 16px;text-align:center}
+.st .v{font-size:24px;font-weight:700;color:#c9a84c;line-height:1.1;margin-bottom:3px}
+.st .l{font-size:10px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:.5px}
+.st.ok .v{color:#4cc978}
+.st.rm .v{color:#e05050}
+.st.w .v{color:#e8a040}
+/* DOCUMENTOS A ANULAR */
+.duas-colunas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:0}
+@media(max-width:680px){.duas-colunas{grid-template-columns:1fr}}
+.col-anular{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:10px;padding:16px}
+.col-anular label{font-size:11px;color:#c9a84c;font-weight:700;text-transform:uppercase;letter-spacing:.8px;display:block;margin-bottom:8px}
+.col-anular .sub{font-size:11px;color:rgba(255,255,255,.35);margin-bottom:8px}
+.col-anular textarea{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:9px 12px;color:#fff;font-size:12px;font-family:monospace;min-height:110px;resize:vertical;outline:none;line-height:1.5}
+.col-anular textarea:focus{border-color:rgba(201,168,76,.4)}
+/* ARTIGOS */
+.art-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.art-row:last-child{border-bottom:none}
+.art-cod{font-size:11px;color:#c9a84c;font-weight:700;min-width:65px;font-family:monospace}
+.art-desc{flex:1;font-size:12px;color:#ddd}
+.art-qtd{font-size:12px;font-weight:700;min-width:80px;text-align:right}
+.art-qtd.pos{color:#4cc978}
+.art-qtd.neg{color:#e05050}
+input[type=checkbox]{width:15px;height:15px;cursor:pointer;accent-color:#c9a84c;flex-shrink:0}
+/* PESQUISA */
+.pesq{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;align-items:center}
+.pesq input[type=text]{flex:1;min-width:180px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:8px 13px;color:#fff;font-size:13px;outline:none}
+.pesq input[type=text]::placeholder{color:rgba(255,255,255,.3)}
+.pesq input[type=text]:focus{border-color:rgba(201,168,76,.4)}
+/* BOTÕES */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:none;transition:all .15s;text-transform:uppercase;letter-spacing:.5px}
+.btn-gold{background:#c9a84c;color:#1a1a2e}.btn-gold:hover{background:#d9b85c;transform:translateY(-1px)}
+.btn-ol{background:transparent;border:1px solid rgba(255,255,255,.18);color:rgba(255,255,255,.65)}.btn-ol:hover{border-color:rgba(255,255,255,.45);color:#fff}
+.btn-green{background:#2d7a4f;color:#fff}.btn-green:hover{background:#38946a}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+/* TABELA */
+.twrap{overflow-x:auto;border-radius:9px;border:1px solid rgba(255,255,255,.07);margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:rgba(255,255,255,.07);color:rgba(255,255,255,.55);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:9px 12px;text-align:left;white-space:nowrap}
+td{padding:8px 12px;border-top:1px solid rgba(255,255,255,.04);color:#ccc;vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.025)}
+.bd{display:inline-block;padding:2px 7px;border-radius:9px;font-size:10px;font-weight:700}
+.bd-FRS{background:rgba(76,120,201,.2);color:#7ba4ff}
+.bd-FAS{background:rgba(76,180,201,.2);color:#7bd6ff}
+.bd-NC{background:rgba(201,168,76,.2);color:#c9a84c}
+/* SIVV LINHAS */
+.sivv-table{width:100%;border-collapse:collapse;font-size:12px;margin-top:4px}
+.sivv-table th{background:rgba(255,255,255,.07);color:rgba(255,255,255,.5);font-weight:700;text-transform:uppercase;font-size:10px;letter-spacing:.5px;padding:8px 10px;text-align:left}
+.sivv-table td{padding:7px 10px;border-top:1px solid rgba(255,255,255,.04);vertical-align:middle}
+.sivv-table tr:hover td{background:rgba(255,255,255,.02)}
+.sivv-qtd{width:90px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:5px 8px;color:#fff;font-size:13px;font-weight:700;text-align:right;outline:none;width:100%}
+.sivv-qtd:focus{border-color:rgba(201,168,76,.5);background:rgba(201,168,76,.06)}
+.sivv-qtd-cell{width:110px}
+.sivv-badge{display:inline-block;padding:2px 8px;border-radius:9px;font-size:10px;font-weight:700;white-space:nowrap}
+.sivv-nac{background:rgba(76,180,100,.15);color:#6de090}
+.sivv-ue{background:rgba(76,120,201,.15);color:#7ba4ff}
+.sivv-mt{background:rgba(201,168,76,.2);color:#c9a84c}
+.sivv-fri{background:rgba(160,100,201,.2);color:#c090e8}
+.sivv-info{font-size:11px;color:rgba(255,255,255,.35);display:inline-block;margin-top:2px}
+.sivv-extra{display:flex;gap:6px;margin-top:4px}
+.sivv-pct,.sivv-lote{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:5px 8px;color:#c9a84c;font-size:11px;font-family:monospace;outline:none}
+.sivv-pct:focus,.sivv-lote:focus{border-color:rgba(201,168,76,.5)}
+.sivv-sep{height:1px;background:rgba(255,255,255,.04);margin:4px 0}
+/* RESULTADO */
+.ivv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:12px}
+.ivv-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:18px 20px}
+.ivv-card h4{font-family:'Playfair Display',serif;font-size:14px;color:#fff;margin-bottom:12px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.07)}
+.ivv-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.03);font-size:12px}
+.ivv-row:last-child{border-bottom:none;font-weight:700;color:#c9a84c;font-size:13px;padding-top:8px;margin-top:3px}
+.ivv-row .m{color:#ccc;flex:1;padding-right:8px;font-size:11px}
+.ivv-row .q{color:#4cc978;font-weight:700;white-space:nowrap}
+.ivv-row:last-child .q{color:#c9a84c}
+/* TOTAL DESTAQUE */
+.total-box{background:linear-gradient(135deg,rgba(201,168,76,.12),rgba(201,168,76,.05));border:1px solid rgba(201,168,76,.3);border-radius:12px;padding:20px 24px;margin-top:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.total-box .num{font-family:'Playfair Display',serif;font-size:40px;color:#c9a84c;font-weight:700;line-height:1}
+.total-box .info{flex:1}
+.total-box .info .label{font-size:11px;color:rgba(255,255,255,.5);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px}
+.total-box .info .sub{font-size:13px;color:rgba(255,255,255,.7)}
+/* EXCLUÍDOS */
+.excl-info{font-size:12px;color:rgba(255,255,255,.45);margin-top:6px}
+.excl-ok{color:#4cc978}
+.excl-nok{color:#e05050}
+/* OCULTO */
+.oculto{display:none!important}
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:#2d7a4f;color:#fff;padding:11px 20px;border-radius:9px;font-size:13px;font-weight:700;z-index:9999;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+/* SEPARADOR */
+.sep{height:1px;background:rgba(255,255,255,.06);margin:6px 0}
+</style>
+</head>
+<body>
+
+<div class="topo">
+  <div>
+    <div class="topo-logo">Manuel Costa &amp; Filhos</div>
+    <div class="topo-sub">Preparador Mensal IVV · e-DIC</div>
+  </div>
+  <div class="topo-badge">IEC · IVV</div>
+</div>
+
+<div class="wrap">
+
+<!-- 1. UPLOAD -->
+<div class="sec">
+  <div class="sec-title"><span class="sec-num">1</span> Importar Ficheiro Excel de Vendas</div>
+  <div class="card" id="card1">
+    <div class="drop" id="dropzone" onclick="document.getElementById('fi').click()">
+      <span class="ico">📂</span>
+      <p><strong>Clique ou arraste</strong> o ficheiro Excel exportado do CentralGest</p>
+      <p style="margin-top:5px;font-size:11px">Colunas: strDescArtigo · strCodArtigo · strAbrevTpDoc · strNumero · dtmData · fltQuantidade</p>
+    </div>
+    <input type="file" id="fi" accept=".xlsx,.xls,.csv" style="display:none" onchange="carregar(this)">
+    <div id="stats1" class="oculto">
+      <div class="stats" id="stats-row"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. AUTOMÁTICO: GT / FPRO / exportação eliminados, NC negativo -->
+<div class="sec oculto" id="sec2">
+  <div class="sec-title"><span class="sec-num">2</span> Limpeza Automática</div>
+  <div class="card ok">
+    <p style="font-size:13px;color:rgba(255,255,255,.65);margin-bottom:12px">
+      ✓ <strong>GT</strong> e <strong>FPRO</strong> eliminados automaticamente.<br>
+      ✓ Artigos de <strong>exportação</strong> (18 MCF) excluídos — nunca entram na declaração IVV.<br>
+      ✓ <strong>NC</strong> (Notas de Crédito) com quantidade convertida para <strong>negativo</strong>.<br>
+      ✓ Artigos não-vinho (engaço, estrume, indemnizações, custos) excluídos.
+    </p>
+    <div class="stats" id="stats2"></div>
+  </div>
+</div>
+
+<!-- 3. DOCUMENTOS A ANULAR -->
+<div class="sec oculto" id="sec3">
+  <div class="sec-title"><span class="sec-num">3</span> Documentos a Anular (indicação da funcionária)</div>
+  <div class="card atv">
+    <p style="font-size:12px;color:rgba(255,255,255,.5);margin-bottom:14px">
+      Cole os números indicados pela funcionária — <strong>só o número final</strong> (ex: <code style="color:#c9a84c">4103</code> ou <code style="color:#c9a84c">12507</code>), ou o número completo (ex: <code style="color:#c9a84c">FAS 254126/4103</code>). O programa encontra automaticamente.
+    </p>
+    <div class="duas-colunas">
+      <div class="col-anular">
+        <label>Faturas (FAS)</label>
+        <div class="sub">Só o nº curto: 4103 · 4112 · 4113 … ou completo</div>
+        <textarea id="txtFat" placeholder="4103&#10;4112&#10;4113&#10;4114&#10;4169&#10;..."></textarea>
+      </div>
+      <div class="col-anular">
+        <label>Faturas Simplificadas (FRS)</label>
+        <div class="sub">Só o nº curto: 12507 · 12526 … ou completo</div>
+        <textarea id="txtFS" placeholder="12507&#10;12526&#10;12583&#10;12587&#10;..."></textarea>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-gold" onclick="aplicarAnulacoes()">✓ Aplicar Anulações</button>
+      <button class="btn btn-ol" onclick="limparAnulacoes()">✕ Limpar</button>
+      <span id="excl-info" style="font-size:12px;color:rgba(255,255,255,.45);align-self:center"></span>
+    </div>
+    <div id="excl-preview" class="oculto" style="margin-top:14px">
+      <div style="font-size:12px;color:rgba(255,255,255,.5);margin-bottom:6px">Verificação dos documentos indicados:</div>
+      <div class="twrap"><table id="tbl-anulados">
+        <thead><tr><th>#</th><th>Número</th><th>Tipo</th><th>Data</th><th>Artigo</th><th>Descrição</th><th style="text-align:right">Qtd</th><th>Estado</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- 4. ARTIGOS -->
+<div class="sec oculto" id="sec4">
+  <div class="sec-title"><span class="sec-num">4</span> Artigos para a Declaração</div>
+  <div class="card atv">
+    <p style="font-size:12px;color:rgba(255,255,255,.45);margin-bottom:12px">
+      Lista de artigos detectados. O padrão da <strong>Análise de Vendas IVV de Outubro 2026</strong> está gravado — artigos novos ficam automaticamente marcados se forem vinho. Desmarca os que não devem constar.
+    </p>
+    <div class="pesq">
+      <input type="text" id="pesqArt" placeholder="🔍  Filtrar por código ou descrição..." oninput="renderArtigos()">
+      <button class="btn btn-ol" onclick="selTodos(true)">✓ Todos</button>
+      <button class="btn btn-ol" onclick="selTodos(false)">✕ Nenhum</button>
+      <button class="btn btn-gold" onclick="confirmarArtigos()">Calcular Total →</button>
+    </div>
+    <div id="lista-art"></div>
+  </div>
+</div>
+
+<!-- 5. RESULTADO -->
+<div class="sec oculto" id="sec5">
+  <div class="sec-title"><span class="sec-num">5</span> Total para Declaração IVV</div>
+  <div class="card ok">
+    <div id="total-destaque"></div>
+    <div id="ivv-resultado" style="margin-top:16px"></div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="exportListagem()">⬇ Exportar Excel Final (.xlsx)</button>
+      <button class="btn btn-ol" onclick="exportIVV()">⬇ Resumo por Artigo (.xlsx)</button>
+      <button class="btn btn-ol" onclick="toggleDocs()">📋 Ver Documentos</button>
+      <button class="btn btn-gold" onclick="show('sec6b');document.getElementById('sec6b').scrollIntoView({behavior:'smooth'})">Preencher Linhas SIVV →</button>
+    </div>
+  </div>
+</div>
+
+<!-- 6. LISTAGEM DOCS -->
+<div class="sec oculto" id="sec6">
+  <div class="sec-title"><span class="sec-num">6</span> Listagem de Documentos Incluídos</div>
+  <div class="card">
+    <div class="pesq">
+      <input type="text" id="pesqDoc" placeholder="🔍  Filtrar..." oninput="filtrarDocs()">
+      <button class="btn btn-ol" onclick="document.getElementById('sec6').classList.add('oculto')">Fechar ✕</button>
+    </div>
+    <div class="twrap"><table>
+      <thead><tr><th>Tipo</th><th>Número</th><th>Data</th><th>Cód.</th><th>Descrição</th><th style="text-align:right">Qtd</th></tr></thead>
+      <tbody id="tbody-docs"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- 6b. LINHAS SIVV -->
+<div class="sec oculto" id="sec6b">
+  <div class="sec-title"><span class="sec-num">6</span> Linhas para introduzir no SIVV</div>
+  <div class="card atv">
+    <p style="font-size:12px;color:rgba(255,255,255,.5);margin-bottom:16px">
+      Introduz as quantidades que a funcionária indicou. Os campos de <strong style="color:#c9a84c">Mistura UE</strong> (lote e %) já têm os valores padrão — edita se mudarem este mês.
+      Clica <strong>Gerar Resumo</strong> para ver todas as linhas formatadas para copiar para o SIVV.
+    </p>
+    <div class="twrap">
+    <table class="sivv-table" id="sivv-tbl">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Cor</th>
+          <th>Capacidade</th>
+          <th>Mercado SIVV</th>
+          <th style="width:110px">Quantidade</th>
+          <th>Lote / %TAV (só Mistura UE)</th>
+        </tr>
+      </thead>
+      <tbody id="sivv-tbody"></tbody>
+    </table>
+    </div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-gold" onclick="gerarResumoSIVV()">Gerar Resumo →</button>
+      <button class="btn btn-ol" onclick="limparSIVV()">↺ Limpar quantidades</button>
+    </div>
+  </div>
+  <div class="card oculto" id="sivv-resumo-card" style="margin-top:0">
+    <div style="font-size:13px;color:rgba(255,255,255,.65);margin-bottom:12px">
+      Resumo para introduzir no SIVV — linha a linha:
+    </div>
+    <div id="sivv-resumo-linhas"></div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-green" onclick="exportSIVV()">⬇ Exportar Linhas SIVV (.xlsx)</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+<div id="toast"></div>
+
+<script>
+// ====================================================================
+// ARTIGOS DE EXPORTAÇÃO — eliminados automaticamente todos os meses
+// (grandes lotes que nunca entram na declaração IVV/AT)
+// ====================================================================
+var EXPORTACAO = {
+  'MCF403':1, // V.V Branco 0,75 Maria do Casal
+  'MCF404':1, // V.V Rosado 0,75 Maria do Casal
+  'MCF604':1, // Vinho Verde Branco 0,75 Prioritario
+  'MCF605':1, // Vinho Verde Rosado 0,75 Prioritario
+  'MCF635':1, // Vinho Verde Branco 0,75 Despassino
+  'MCF648':1, // Vinho Verde Branco 0,75 Wakaba
+  'MCF670':1, // Vinho Verde Branco 0,75 Basal
+  'MCF671':1, // Vinho Verde Rosado 0,75 Basal
+  'MCF701':1, // Vinho Verde Branco 0,75 Quatro Patas
+  'MCF702':1, // Vinho Verde Rosado 0,75 Quatro Patas
+  'MCF717':1, // Vinho Verde Branco 0,75 O2cean Breeze
+  'MCF718':1, // Vinho Verde Rosado 0,75 O2cean Breeze
+  'MCF732':1, // Vinho Branco 0,75 Vida Vestida UE
+  'MCF733':1, // Vinho Rosado 0,75 Vida Vestida UE
+  'MCF751':1, // Vinho Verde Branco 0,75 MESSIAS
+  'MCF752':1, // Vinho Verde Branco 0,75 SANTOLA
+  'MCF753':1, // Vinho Verde Branco 0,75 SONALTO
+  'MCF754':1  // Vinho Verde Branco 0,75 JOANNA
+};
+
+// ====================================================================
+// PADRÃO DE ARTIGOS-VINHO (baseado na Análise de Vendas IVV Out 2026)
+// Artigos do mercado interno — entram na declaração
+// ====================================================================
+var PADRAO_VINHO = {
+  'MCF134':1,'MCF150':1,'MCF208':1,'MCF277':1,'MCF278':1,'MCF283':1,
+  'MCF290':1,'MCF291':1,'MCF292':1,'MCF293':1,'MCF295':1,'MCF296':1,
+  'MCF298':1,'MCF302':1,'MCF303':1,'MCF304':1,'MCF336':1,'MCF365':1,
+  'MCF373':1,'MCF377':1,'MCF405':1,'MCF407':1,'MCF416':1,'MCF423':1,
+  'MCF434':1,'MCF450':1,'MCF451':1,'MCF453':1,'MCF454':1,'MCF507':1,
+  'MCF508':1,'MCF510':1,'MCF514':1,'MCF516':1,'MCF521':1,'MCF529':1,
+  'MCF533':1,'MCF540':1,'MCF541':1,'MCF544':1,'MCF545':1,'MCF554':1,
+  'MCF556':1,'MCF559':1,'MCF560':1,'MCF563':1,'MCF567':1,'MCF568':1,
+  'MCF569':1,'MCF571':1,'MCF572':1,'MCF573':1,'MCF575':1,'MCF578':1,
+  'MCF579':1,'MCF582':1,'MCF585':1,'MCF587':1,'MCF590':1,'MCF591':1,
+  'MCF592':1,'MCF602':1,'MCF603':1,'MCF606':1,'MCF609':1,'MCF615':1,
+  'MCF618':1,'MCF623':1,'MCF629':1,'MCF630':1,'MCF631':1,'MCF639':1,
+  'MCF642':1,'MCF643':1,'MCF649':1,'MCF652':1,'MCF653':1,'MCF654':1,
+  'MCF655':1,'MCF656':1,'MCF657':1,'MCF658':1,'MCF659':1,'MCF662':1,
+  'MCF667':1,'MCF673':1,'MCF682':1,'MCF694':1,'MCF696':1,'MCF697':1,
+  'MCF703':1,'MCF705':1,'MCF713':1,'MCF716':1,'MCF726':1,'MCF729':1,
+  'MCF738':1,'MCF740':1,'MCF750':1,'MCF763':1,'MCF764':1
+};
+
+// Blacklist de descrições não-vinho (para artigos ambíguos como MCF506)
+function descNaoVinho(d){
+  d = d.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+  return /engac[ao]/.test(d)||/estrume/.test(d)||/destrui/.test(d)
+    ||/indemniz/.test(d)||/indemin/.test(d)
+    ||((/custos?\b/.test(d))&&!/vinho/.test(d))
+    ||/\bpapel\b/.test(d)||/pl[aá]stico/.test(d)||/rolha/.test(d)
+    ||/embalagem/.test(d)||/c[aá]psula/.test(d)||/etiqueta/.test(d)
+    ||/garraf[a-z]+\s+vazi/.test(d)||/caixa\s+vazi/.test(d)
+    ||/transporte/.test(d)||/frete\b/.test(d)||/bagac[ao]/.test(d);
+}
+
+// ====================================================================
+var DADOS = [];       // linhas originais
+var PROC = [];        // após limpeza automática (GT/FPRO out, NC neg)
+var FINAL = [];       // após anulações manuais
+var SEL = {};         // {cod: bool}
+var MES = '';
+
+// DRAG & DROP
+var dz = document.getElementById('dropzone');
+dz.addEventListener('dragover',function(e){e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave',function(){dz.classList.remove('drag');});
+dz.addEventListener('drop',function(e){e.preventDefault();dz.classList.remove('drag');var f=e.dataTransfer.files[0];if(f)procFile(f);});
+function carregar(i){if(i.files[0])procFile(i.files[0]);}
+
+function procFile(file){
+  var r=new FileReader();
+  r.onload=function(e){
+    var wb=XLSX.read(e.target.result,{type:'array',cellDates:true});
+    var ws=wb.Sheets[wb.SheetNames[0]];
+    var rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+    if(!rows.length){alert('Ficheiro vazio ou formato não reconhecido.');return;}
+    var k=Object.keys(rows[0]);
+    function fc(arr){for(var i=0;i<arr.length;i++)for(var j=0;j<k.length;j++)if(k[j].toLowerCase().replace(/\s/g,'')==arr[i].toLowerCase())return k[j];return arr[0];}
+    var cD=fc(['strDescArtigo','DescArtigo','Artigo']),cC=fc(['strCodArtigo','CodArtigo','Codigo']),
+        cT=fc(['strAbrevTpDoc','TpDoc','Tipo']),cN=fc(['strNumero','Numero','NumDoc']),
+        cDt=fc(['dtmData','Data','Date']),cQ=fc(['fltQuantidade','Quantidade','Qtd']);
+    DADOS=rows.map(function(r){
+      var d=r[cDt],ds='';
+      if(d instanceof Date)ds=d.toLocaleDateString('pt-PT');
+      else if(typeof d==='string')ds=d.replace(/T.*/,'').split('-').reverse().join('/');
+      else ds=String(d||'');
+      return{desc:String(r[cD]||'').trim(),cod:String(r[cC]||'').trim(),
+             tipo:String(r[cT]||'').trim().toUpperCase(),num:String(r[cN]||'').trim(),
+             data:ds,qtd:parseFloat(r[cQ]||0)||0};
+    }).filter(function(r){return r.cod||r.num;});
+    // Mês
+    var d0=(DADOS[0]||{}).data||'';var p=d0.split('/');
+    var ms=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+    MES=(p[1]?ms[parseInt(p[1],10)-1]:'?')+' '+(p[2]||'');
+    mostrarStats1();
+    passoAuto();
+  };
+  r.readAsArrayBuffer(file);
+}
+
+function mostrarStats1(){
+  var tp={};DADOS.forEach(function(r){tp[r.tipo]=(tp[r.tipo]||0)+1;});
+  var h='<div class="st"><div class="v">'+DADOS.length+'</div><div class="l">Total linhas</div></div>'
+    +'<div class="st"><div class="v" style="color:#9bb0ff">'+MES+'</div><div class="l">Mês</div></div>'
+    +Object.keys(tp).sort().map(function(t){return'<div class="st"><div class="v">'+tp[t]+'</div><div class="l">'+t+'</div></div>';}).join('');
+  document.getElementById('stats-row').innerHTML=h;
+  document.getElementById('stats1').classList.remove('oculto');
+}
+
+// ====================================================================
+// PASSO AUTO: eliminar GT/FPRO/exportação, NC negativo, excluir não-vinho
+// ====================================================================
+function passoAuto(){
+  var cGT=0,cFPRO=0,cEXP=0,cNV=0,cNC=0;
+  PROC=[];
+  DADOS.forEach(function(r){
+    var nr=Object.assign({},r,{out_auto:false,motivo:''});
+    if(r.tipo==='GT'){nr.out_auto=true;nr.motivo='GT';cGT++;}
+    else if(r.tipo==='FPRO'){nr.out_auto=true;nr.motivo='FPRO';cFPRO++;}
+    else if(EXPORTACAO[r.cod]){nr.out_auto=true;nr.motivo='exportação';cEXP++;}
+    else if(descNaoVinho(r.desc)&&!PADRAO_VINHO[r.cod]){nr.out_auto=true;nr.motivo='não-vinho';cNV++;}
+    else if(r.tipo==='NC'){nr.qtd=-Math.abs(r.qtd);cNC++;}
+    PROC.push(nr);
+  });
+  var inc=PROC.filter(function(r){return!r.out_auto;}).length;
+  document.getElementById('stats2').innerHTML=
+    '<div class="st rm"><div class="v">'+cGT+'</div><div class="l">GT eliminados</div></div>'
+    +'<div class="st rm"><div class="v">'+cFPRO+'</div><div class="l">FPRO eliminados</div></div>'
+    +'<div class="st rm"><div class="v">'+cEXP+'</div><div class="l">Exportação excl.</div></div>'
+    +'<div class="st w"><div class="v">'+cNC+'</div><div class="l">NC (negativo)</div></div>'
+    +'<div class="st rm"><div class="v">'+cNV+'</div><div class="l">Não-vinho excl.</div></div>'
+    +'<div class="st ok"><div class="v">'+inc+'</div><div class="l">Linhas activas</div></div>';
+  show('sec2');show('sec3');
+  // Inicializar FINAL sem anulações
+  FINAL=PROC.map(function(r){return Object.assign({},r,{out_manual:false});});
+  construirArtigos();
+  show('sec4');
+}
+
+// ====================================================================
+// PASSO 3: ANULAÇÕES MANUAIS
+// ====================================================================
+function normN(s){return s.trim().toUpperCase().replace(/\s+/g,' ');}
+
+// Extrai o sufixo numérico de um número de documento
+// "FAS 254126/4103" → "4103"   "4103" → "4103"   "FRS 255126/12507" → "12507"
+function sufixo(s){
+  s=s.trim();
+  var m=s.match(/\/(\d+)\s*$/);
+  return m ? m[1] : s.replace(/\D/g,'');
+}
+
+function aplicarAnulacoes(){
+  var t1=document.getElementById('txtFat').value;
+  var t2=document.getElementById('txtFS').value;
+  var linhasBruto=(t1+'\n'+t2).split(/[\n,;]+/).map(function(s){return s.trim();}).filter(Boolean);
+  if(!linhasBruto.length){limparAnulacoes();return;}
+
+  // Faturas (FAS) e Simplificadas (FRS) em campos separados → matching restrito ao tipo
+  var sufFat =t1.split(/[\n,;]+/).map(sufixo).filter(Boolean);
+  var sufSimp=t2.split(/[\n,;]+/).map(sufixo).filter(Boolean);
+  // Para números completos (com prefixo) aceitar em qualquer tipo
+  var compTodos=linhasBruto.map(normN).filter(function(s){return s.indexOf('/')!==-1;});
+
+  var cnt=0;
+  FINAL=PROC.map(function(r){
+    var nr=Object.assign({},r,{out_manual:false});
+    if(!r.out_auto){
+      var suf=sufixo(r.num), comp=normN(r.num);
+      var hit=false;
+      if(r.tipo==='FAS'&&sufFat.indexOf(suf)!==-1) hit=true;
+      if(r.tipo==='FRS'&&sufSimp.indexOf(suf)!==-1) hit=true;
+      if(compTodos.indexOf(comp)!==-1) hit=true; // número completo aceito sempre
+      if(hit){nr.out_manual=true;cnt++;}
+    }
+    return nr;
+  });
+
+  // Tabela de verificação
+  var tb=document.querySelector('#tbl-anulados tbody');tb.innerHTML='';
+  // Tabela de verificação — mostrar o que foi encontrado
+  var t1v=t1.split(/[\n,;]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var t2v=t2.split(/[\n,;]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var listaVer=t1v.map(function(s){return{raw:s,tipo:'FAS'};}).concat(t2v.map(function(s){return{raw:s,tipo:'FRS'};}));
+  listaVer.forEach(function(item,i){
+    var suf=sufixo(item.raw), comp=normN(item.raw);
+    var lins=PROC.filter(function(r){
+      if(comp.indexOf('/')!==-1) return normN(r.num)===comp;
+      return r.tipo===item.tipo && sufixo(r.num)===suf;
+    });
+    if(!lins.length){
+      tb.innerHTML+='<tr><td>'+(i+1)+'</td><td>'+n+'</td><td colspan="5">—</td><td class="excl-nok">⚠ Não encontrado</td></tr>';
+    }else{
+      lins.forEach(function(l,li){
+        tb.innerHTML+='<tr>'+(li===0?'<td>'+(i+1)+'</td>':'<td></td>')
+          +'<td style="font-family:monospace;font-size:11px">'+l.num+'</td>'
+          +'<td><span class="bd bd-'+l.tipo+'">'+l.tipo+'</span></td>'
+          +'<td>'+l.data+'</td><td>'+l.cod+'</td><td>'+l.desc+'</td>'
+          +'<td style="text-align:right">'+l.qtd+'</td>'
+          +'<td class="excl-ok">✓</td></tr>';
+      });
+    }
+  });
+  document.getElementById('excl-preview').classList.remove('oculto');
+  document.getElementById('excl-info').textContent=cnt+' linhas anuladas';
+  construirArtigos();
+  toast('Anulações aplicadas: '+cnt+' linhas');
+}
+
+function limparAnulacoes(){
+  document.getElementById('txtFat').value='';
+  document.getElementById('txtFS').value='';
+  document.getElementById('excl-preview').classList.add('oculto');
+  document.getElementById('excl-info').textContent='';
+  FINAL=PROC.map(function(r){return Object.assign({},r,{out_manual:false});});
+  construirArtigos();
+}
+
+// ====================================================================
+// PASSO 4: ARTIGOS
+// ====================================================================
+var ART={};
+
+function construirArtigos(){
+  ART={};
+  var linhas=FINAL.filter(function(r){return!r.out_auto&&!r.out_manual;});
+  linhas.forEach(function(r){
+    if(!r.cod)return;
+    if(!ART[r.cod])ART[r.cod]={cod:r.cod,desc:r.desc,qtd:0};
+    ART[r.cod].qtd+=r.qtd;
+  });
+  // Inicializar selecção: padrão vinho = seleccionado; novo artigo = seleccionado se vinho pelo nome
+  Object.keys(ART).forEach(function(c){
+    if(SEL[c]===undefined){
+      SEL[c]=!!(PADRAO_VINHO[c]||(!descNaoVinho(ART[c].desc)));
+    }
+  });
+  renderArtigos();
+}
+
+function renderArtigos(){
+  var pesq=document.getElementById('pesqArt').value.toLowerCase();
+  var cods=Object.keys(ART).sort();
+  var h='';
+  cods.forEach(function(c){
+    var a=ART[c];
+    if(pesq&&a.cod.toLowerCase().indexOf(pesq)===-1&&a.desc.toLowerCase().indexOf(pesq)===-1)return;
+    var qf=a.qtd%1===0?a.qtd:a.qtd.toFixed(2);
+    var novo=!PADRAO_VINHO[c]&&!EXPORTACAO[c];
+    h+='<div class="art-row">'
+      +'<input type="checkbox" id="chk_'+c+'" '+(SEL[c]?'checked':'')
+      +' onchange="SEL[\''+c+'\']=this.checked">'
+      +'<span class="art-cod">'+c+'</span>'
+      +'<span class="art-desc">'+a.desc+(novo?' <span style="font-size:10px;background:rgba(201,168,76,.2);color:#c9a84c;padding:1px 6px;border-radius:6px;margin-left:4px">NOVO</span>':'')+'</span>'
+      +'<span class="art-qtd '+(a.qtd>=0?'pos':'neg')+'">'+qf+'</span>'
+      +'</div>';
+  });
+  document.getElementById('lista-art').innerHTML=h;
+}
+
+function selTodos(v){Object.keys(ART).forEach(function(c){SEL[c]=v;});renderArtigos();}
+
+function confirmarArtigos(){
+  calcularTotal();
+  show('sec5');
+  document.getElementById('sec5').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+// ====================================================================
+// PASSO 5: TOTAL
+// ====================================================================
+function linhasActivas(){
+  return(FINAL.length?FINAL:PROC.map(function(r){return Object.assign({},r,{out_manual:false});}))
+    .filter(function(r){return!r.out_auto&&!r.out_manual&&SEL[r.cod];});
+}
+
+function calcularTotal(){
+  var linhas=linhasActivas();
+  var tot={};
+  linhas.forEach(function(r){
+    if(!tot[r.cod])tot[r.cod]={cod:r.cod,desc:r.desc,qtd:0};
+    tot[r.cod].qtd+=r.qtd;
+  });
+
+  // Agrupar por família de vinho
+  var grupos={'Vinho Verde':[],'Espumante':[],'Regional Minho / Frisante':[],'Outros Vinhos':[]};
+  Object.values(tot).sort(function(a,b){return a.cod.localeCompare(b.cod);}).forEach(function(t){
+    var dl=t.desc.toLowerCase();
+    if(/espumante/.test(dl))grupos['Espumante'].push(t);
+    else if(/verde|v\.v\.?/.test(dl.substring(0,15)))grupos['Vinho Verde'].push(t);
+    else if(/regional minho|reg\.?\s*minho|v\.reg|frisante|frizante/.test(dl))grupos['Regional Minho / Frisante'].push(t);
+    else grupos['Outros Vinhos'].push(t);
+  });
+
+  var total=0;
+  var html='<div class="ivv-grid">';
+  Object.keys(grupos).forEach(function(g){
+    var items=grupos[g];if(!items.length)return;
+    var sub=items.reduce(function(s,i){return s+i.qtd;},0);
+    total+=sub;
+    html+='<div class="ivv-card"><h4>'+g+'</h4>';
+    items.forEach(function(it){
+      var qf=it.qtd%1===0?it.qtd:it.qtd.toFixed(2);
+      html+='<div class="ivv-row"><span class="m">'+it.cod+' · '+it.desc.substring(0,45)+'</span><span class="q">'+(it.qtd<0?'<span style="color:#e05050">':'')+qf+(it.qtd<0?'</span>':'')+'</span></div>';
+    });
+    var sf=sub%1===0?sub:sub.toFixed(2);
+    html+='<div class="ivv-row"><span class="m">Subtotal '+g+'</span><span class="q">'+sf+'</span></div></div>';
+  });
+  html+='</div>';
+
+  var tf=total%1===0?total:total.toFixed(2);
+  document.getElementById('total-destaque').innerHTML=
+    '<div class="total-box">'
+    +'<div class="num">'+tf.toLocaleString('pt-PT')+'</div>'
+    +'<div class="info"><div class="label">Total de saídas — '+MES+'</div>'
+    +'<div class="sub">Unidades a declarar ao IVV e à Alfândega</div></div></div>';
+  document.getElementById('ivv-resultado').innerHTML=html;
+}
+
+// ====================================================================
+// VER DOCUMENTOS
+// ====================================================================
+function toggleDocs(){
+  var s=document.getElementById('sec6');
+  if(s.classList.contains('oculto')){
+    var linhas=linhasActivas();
+    var tb=document.getElementById('tbody-docs');tb.innerHTML='';
+    linhas.forEach(function(r){
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td><span class="bd bd-'+r.tipo+'">'+r.tipo+'</span></td>'
+        +'<td style="font-family:monospace;font-size:11px">'+r.num+'</td>'
+        +'<td>'+r.data+'</td><td>'+r.cod+'</td><td>'+r.desc+'</td>'
+        +'<td style="text-align:right;color:'+(r.qtd<0?'#e05050':'#4cc978')+'">'+r.qtd+'</td>';
+      tb.appendChild(tr);
+    });
+    s.classList.remove('oculto');
+    s.scrollIntoView({behavior:'smooth',block:'start'});
+  }else{s.classList.add('oculto');}
+}
+
+function filtrarDocs(){
+  var p=document.getElementById('pesqDoc').value.toLowerCase();
+  document.querySelectorAll('#tbody-docs tr').forEach(function(tr){
+    tr.style.display=(!p||tr.textContent.toLowerCase().indexOf(p)!==-1)?'':'none';
+  });
+}
+
+// ====================================================================
+// EXPORTAR
+// ====================================================================
+function exportIVV(){
+  var linhas=linhasActivas();
+  var tot={};
+  linhas.forEach(function(r){
+    if(!tot[r.cod])tot[r.cod]={Codigo:r.cod,Descricao:r.desc,Total_Unidades:0};
+    tot[r.cod].Total_Unidades+=r.qtd;
+  });
+  var dados=Object.values(tot).sort(function(a,b){return a.Codigo.localeCompare(b.Codigo);});
+  var grand=dados.reduce(function(s,r){return s+r.Total_Unidades;},0);
+  dados.push({Codigo:'TOTAL GERAL',Descricao:'',Total_Unidades:grand});
+  var ws=XLSX.utils.json_to_sheet(dados);
+  ws['!cols']=[{wch:12},{wch:65},{wch:18}];
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'IVV '+MES);
+  XLSX.writeFile(wb,'IVV_'+MES.replace(' ','_')+'_ManuelCosta.xlsx');
+  toast('Resumo IVV exportado!');
+}
+
+function exportListagem(){
+  var linhas=linhasActivas();
+  var dados=linhas.map(function(r){return{Tipo:r.tipo,Numero:r.num,Data:r.data,Codigo:r.cod,Descricao:r.desc,Quantidade:r.qtd};});
+  var ws=XLSX.utils.json_to_sheet(dados);
+  ws['!cols']=[{wch:7},{wch:22},{wch:12},{wch:10},{wch:65},{wch:12}];
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Listagem '+MES);
+  XLSX.writeFile(wb,'Listagem_'+MES.replace(' ','_')+'_ManuelCosta.xlsx');
+  toast('Listagem exportada!');
+}
+
+// ====================================================================
+// SECÇÃO 6 — LINHAS SIVV
+// ====================================================================
+// Definição fixa das 18 linhas — só as quantidades mudam cada mês
+// mercado: NAC = Nacional/Vinho | UE = Comunitário/Vinho/Outro EM | MT = Comunitário/Vinho/Mistura UE
+// Campos DMA exactos: origem / familia / produto / [pct_label] / [lote]
+var SIVV_LINHAS = [
+  {id:1,  cor:'Tinto',  cap:'5 L',    mercado:'NAC', origem:'Portugal',       produto:'Vinho'},
+  {id:2,  cor:'Tinto',  cap:'0,75 L', mercado:'NAC', origem:'Portugal',       produto:'Vinho'},
+  {id:3,  cor:'Rosado', cap:'0,75 L', mercado:'NAC', origem:'Portugal',       produto:'Vinho'},
+  {id:4,  cor:'Branco', cap:'0,75 L', mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:5,  cor:'Rosado', cap:'0,75 L', mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:6,  cor:'Tinto',  cap:'0,75 L', mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:7,  cor:'Branco', cap:'5 L',    mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:8,  cor:'Tinto',  cap:'5 L',    mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:9,  cor:'Rosado', cap:'5 L',    mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:10, cor:'Branco', cap:'0,75 L', mercado:'MT',  origem:'União Europeia', produto:'Vinho Mistura UE', pct:'91', lote:'LB1DDA25'},
+  {id:11, cor:'Rosado', cap:'0,75 L', mercado:'MT',  origem:'União Europeia', produto:'Vinho Mistura UE', pct:'46', lote:'LR1DDA25'},
+  {id:12, cor:'Tinto',  cap:'0,75 L', mercado:'MT',  origem:'União Europeia', produto:'Vinho Mistura UE', pct:'94', lote:'LT1DDA25'},
+  {id:13, cor:'Branco', cap:'30 L',   mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:14, cor:'Rosado', cap:'30 L',   mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:15, cor:'Tinto',  cap:'30 L',   mercado:'UE',  origem:'União Europeia', produto:'Vinho de outro EM'},
+  {id:16, cor:'Branco', cap:'0,75 L', mercado:'FRI', origem:'União Europeia', produto:'Vinho Frisante da UE'},
+  {id:17, cor:'Rosado', cap:'0,75 L', mercado:'FRI', origem:'União Europeia', produto:'Vinho Frisante da UE'},
+  {id:18, cor:'Tinto',  cap:'0,75 L', mercado:'FRI', origem:'União Europeia', produto:'Vinho Frisante da UE'}
+];
+
+// Badge de mercado
+function sivvBadge(m){
+  if(m==='NAC') return '<span class="sivv-badge sivv-nac">Nacional</span>';
+  if(m==='MT')  return '<span class="sivv-badge sivv-mt">Mistura UE</span>';
+  if(m==='FRI') return '<span class="sivv-badge sivv-fri">Frisante UE</span>';
+  return '<span class="sivv-badge sivv-ue">Outro EM</span>';
+}
+
+// Cores de vinho para o texto
+var COR_CSS={'Branco':'color:#e8e8f0','Rosado':'color:#f0a0b0','Tinto':'color:#c06060'};
+
+function iniciarSIVV(){
+  var tb=document.getElementById('sivv-tbody');
+  tb.innerHTML='';
+  SIVV_LINHAS.forEach(function(l){
+    var isMT=l.mercado==='MT';
+    var extra=isMT
+      ? '<div class="sivv-extra">'
+        +'<input class="sivv-pct" id="spct_'+l.id+'" type="text" value="'+(l.pct||'')+'" placeholder="% Vinho Nac." title="Percentagem de Vinho Nacional">'
+        +'<input class="sivv-lote" id="slot_'+l.id+'" type="text" value="'+(l.lote||'')+'" placeholder="Lote" title="Número de lote">'
+        +'</div>'
+      : '';
+    // Info DMA completa
+    var dmaInfo='<span class="sivv-info" style="line-height:1.6">'
+      +'Origem: <strong style="color:rgba(255,255,255,.65)">'+l.origem+'</strong> · '
+      +'Produto: <strong style="color:rgba(255,255,255,.65)">'+l.produto+'</strong>'
+      +(isMT?' · % + Lote':'')
+      +'</span>';
+    tb.innerHTML+=
+      '<tr>'
+      +'<td style="color:rgba(255,255,255,.3);font-size:11px">'+l.id+'</td>'
+      +'<td style="font-weight:700;'+COR_CSS[l.cor]+'">'+l.cor+'</td>'
+      +'<td style="font-size:11px;color:rgba(255,255,255,.65);white-space:nowrap">'+l.cap+'</td>'
+      +'<td>'+sivvBadge(l.mercado)+'<br>'+dmaInfo+'</td>'
+      +'<td class="sivv-qtd-cell"><input class="sivv-qtd" id="sq_'+l.id+'" type="number" min="0" value="" placeholder="0"></td>'
+      +'<td>'+(isMT?extra:'<span style="color:rgba(255,255,255,.2);font-size:11px">—</span>')+'</td>'
+      +'</tr>';
+  });
+}
+
+// Iniciar a tabela quando o DOM está pronto
+(function(){iniciarSIVV();})();
+
+function gerarResumoSIVV(){
+  var html='';
+  var linhasExp=[];
+  SIVV_LINHAS.forEach(function(l){
+    var qtd=parseInt(document.getElementById('sq_'+l.id).value||'0',10)||0;
+    var pct=l.mercado==='MT'?(document.getElementById('spct_'+l.id).value||l.pct||''):'';
+    var lote=l.mercado==='MT'?(document.getElementById('slot_'+l.id).value||l.lote||''):'';
+
+    // Para o resumo visual
+    var corStyle='font-weight:700;'+COR_CSS[l.cor];
+    var qtdStyle=qtd===0?'color:rgba(255,255,255,.25)':'color:#4cc978;font-weight:700';
+    var linha='<div style="display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);font-size:12px">'
+      +'<span style="color:rgba(255,255,255,.25);min-width:20px;font-size:10px">'+l.id+'</span>'
+      +'<span style="'+corStyle+';min-width:52px">'+l.cor+'</span>'
+      +'<span style="color:rgba(255,255,255,.5);min-width:100px">'+l.cap+'</span>'
+      +sivvBadge(l.mercado)
+      +'<span style="flex:1;font-size:11px;color:rgba(255,255,255,.4)">'+l.label+'</span>'
+      +(l.mercado==='MT'?'<span style="font-size:11px;color:#c9a84c;margin-right:4px">'+pct+'% · '+lote+'</span>':'')
+      +'<span style="'+qtdStyle+';min-width:60px;text-align:right">'+qtd.toLocaleString('pt-PT')+'</span>'
+      +'</div>';
+    html+=linha;
+
+    linhasExp.push({
+      Linha: l.id,
+      Origem_DMA: l.origem,
+      Familia_DMA: 'Vinho',
+      Produto_DMA: l.produto,
+      Cor: l.cor,
+      Volume_L: l.cap,
+      Nr_Recipientes: qtd,
+      Pct_Vinho_Nacional: pct,
+      Lote: lote
+    });
+  });
+
+  document.getElementById('sivv-resumo-linhas').innerHTML=html;
+  document.getElementById('sivv-resumo-card').classList.remove('oculto');
+  document.getElementById('sivv-resumo-card').scrollIntoView({behavior:'smooth',block:'start'});
+  // guardar para exportar
+  window._sivvExp=linhasExp;
+  toast('Resumo SIVV gerado!');
+}
+
+function limparSIVV(){
+  SIVV_LINHAS.forEach(function(l){
+    var el=document.getElementById('sq_'+l.id);
+    if(el)el.value='';
+  });
+  document.getElementById('sivv-resumo-card').classList.add('oculto');
+}
+
+function exportSIVV(){
+  var dados=window._sivvExp||[];
+  if(!dados.length){toast('Gera primeiro o resumo.');return;}
+  var ws=XLSX.utils.json_to_sheet(dados);
+  ws['!cols']=[{wch:6},{wch:18},{wch:8},{wch:22},{wch:9},{wch:14},{wch:14},{wch:20},{wch:14}];
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'SIVV '+MES);
+  XLSX.writeFile(wb,'SIVV_'+MES.replace(' ','_')+'_ManuelCosta.xlsx');
+  toast('Linhas SIVV exportadas!');
+}
+
+// ====================================================================
+// UTILS
+// ====================================================================
+function show(id){document.getElementById(id).classList.remove('oculto');}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2600);}
+</script>
+</body>
+</html>
