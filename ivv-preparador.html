@@ -165,7 +165,7 @@ tr:hover td{background:rgba(255,255,255,.025)}
   <div class="sec-title"><span class="sec-num">3</span> Documentos a Anular (indicação da funcionária)</div>
   <div class="card atv">
     <p style="font-size:12px;color:rgba(255,255,255,.5);margin-bottom:14px">
-      Cole os números indicados pela funcionária — <strong>só o número final</strong> (ex: <code style="color:#c9a84c">4103</code> ou <code style="color:#c9a84c">12507</code>), ou o número completo (ex: <code style="color:#c9a84c">FAS 254126/4103</code>). O programa encontra automaticamente.
+      Cole os números indicados pela funcionária — <strong>só o número final</strong> (ex: <code style="color:#c9a84c">4103</code> ou <code style="color:#c9a84c">12507</code>), ou o número completo (ex: <code style="color:#c9a84c">FAS 254126/4103</code>). Separa por Enter, vírgula, ponto-e-vírgula ou hífen. O programa encontra automaticamente.
     </p>
     <div class="duas-colunas">
       <div class="col-anular">
@@ -445,12 +445,12 @@ function sufixo(s){
 function aplicarAnulacoes(){
   var t1=document.getElementById('txtFat').value;
   var t2=document.getElementById('txtFS').value;
-  var linhasBruto=(t1+'\n'+t2).split(/[\n,;]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var linhasBruto=(t1+'\n'+t2).split(/[\n,;\-·•]+/).map(function(s){return s.trim();}).filter(Boolean);
   if(!linhasBruto.length){limparAnulacoes();return;}
 
   // Faturas (FAS) e Simplificadas (FRS) em campos separados → matching restrito ao tipo
-  var sufFat =t1.split(/[\n,;]+/).map(sufixo).filter(Boolean);
-  var sufSimp=t2.split(/[\n,;]+/).map(sufixo).filter(Boolean);
+  var sufFat =t1.split(/[\n,;\-·•]+/).map(sufixo).filter(Boolean);
+  var sufSimp=t2.split(/[\n,;\-·•]+/).map(sufixo).filter(Boolean);
   // Para números completos (com prefixo) aceitar em qualquer tipo
   var compTodos=linhasBruto.map(normN).filter(function(s){return s.indexOf('/')!==-1;});
 
@@ -471,8 +471,8 @@ function aplicarAnulacoes(){
   // Tabela de verificação
   var tb=document.querySelector('#tbl-anulados tbody');tb.innerHTML='';
   // Tabela de verificação — mostrar o que foi encontrado
-  var t1v=t1.split(/[\n,;]+/).map(function(s){return s.trim();}).filter(Boolean);
-  var t2v=t2.split(/[\n,;]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var t1v=t1.split(/[\n,;\-·•]+/).map(function(s){return s.trim();}).filter(Boolean);
+  var t2v=t2.split(/[\n,;\-·•]+/).map(function(s){return s.trim();}).filter(Boolean);
   var listaVer=t1v.map(function(s){return{raw:s,tipo:'FAS'};}).concat(t2v.map(function(s){return{raw:s,tipo:'FRS'};}));
   listaVer.forEach(function(item,i){
     var suf=sufixo(item.raw), comp=normN(item.raw);
