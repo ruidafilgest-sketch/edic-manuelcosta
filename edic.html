@@ -390,11 +390,13 @@ function saveMaster() {
   }).catch(function(e){ load(false); toast('Erro: '+e.message,'err'); });
 }
 
-function saveHist() {
+function saveHist(xmlStr) {
   if (!per||adds.length===0) return;
   var k = per.replace(/[^a-zA-Z0-9]/g,'_');
   var tL = adds.reduce(function(s,g){return s+g.tL;},0);
-  _fbSet(_fbRef(db, 'historico/'+k), {periodo:per,data:new Date().toISOString(),nAdds:adds.length,tL:tL,nRefs:rows.filter(function(r){return r.qtd>0;}).length});
+  var payload = {periodo:per,data:new Date().toISOString(),nAdds:adds.length,tL:tL,nRefs:rows.filter(function(r){return r.qtd>0;}).length};
+  if (xmlStr) payload.xml = xmlStr;
+  _fbSet(_fbRef(db, 'historico/'+k), payload);
 }
 
 function loadHist() {
@@ -404,13 +406,33 @@ function loadHist() {
     if (!d) { el.innerHTML='<div style="padding:20px;color:#888">Nenhum histórico ainda.</div>'; return; }
     var arr = Object.values(d).sort(function(a,b){return b.data.localeCompare(a.data);});
     el.innerHTML = arr.map(function(e){
+      var btnXml = e.xml
+        ? '<button class="btn bn" style="font-size:11px;padding:4px 10px" onclick="redownloadXml(\''+encodeURIComponent(e.periodo)+'\',this)">⬇ XML</button>'
+        : '<span style="font-size:11px;color:rgba(255,255,255,.25)">sem XML</span>';
       return '<div class="hr2"><div class="hp">'+e.periodo+'</div><div class="hs">'+
         '<span class="bdg bg2">'+e.nAdds+' adições</span>'+
         '<span class="bdg bgn">'+((e.tL||0).toLocaleString('pt-PT',{minimumFractionDigits:3}))+' L</span>'+
         '<span class="bdg bgr">'+(e.nRefs||0)+' refs</span>'+
-        '</div><div class="hd">'+new Date(e.data).toLocaleDateString('pt-PT')+'</div></div>';
+        '</div><div class="hd" style="display:flex;align-items:center;gap:8px">'+
+        '<span>'+new Date(e.data).toLocaleDateString('pt-PT')+'</span>'+btnXml+
+        '</div></div>';
     }).join('');
   });
+}
+
+function redownloadXml(periodoEnc, btn) {
+  var periodo = decodeURIComponent(periodoEnc);
+  var k = periodo.replace(/[^a-zA-Z0-9]/g,'_');
+  btn.textContent = '…';
+  _fbGet(_fbRef(db, 'historico/'+k)).then(function(s){
+    var d = s.val();
+    if (!d||!d.xml) { toast('XML não encontrado no arquivo.','err'); btn.textContent='⬇ XML'; return; }
+    var buf = new Uint8Array(d.xml.length);
+    for (var i=0;i<d.xml.length;i++){var c=d.xml.charCodeAt(i);buf[i]=c<256?c:63;}
+    dl(new Blob([buf],{type:'application/xml;charset=iso-8859-1'}),'eDIC_'+periodo.replace(/ /g,'_')+'.xml');
+    btn.textContent='⬇ XML';
+    toast('✅ XML re-descarregado: '+periodo,'ok');
+  }).catch(function(){btn.textContent='⬇ XML';toast('Erro ao aceder ao arquivo.','err');});
 }
 
 // ═══════════════════════════════════════════
@@ -887,8 +909,8 @@ function exportXml(){
     x+='\t<Adicao id="'+id+'">\n\t\t<Quadro1Adicao>\n';
     x+='\t\t\t<Aic01Q001>'+id+'</Aic01Q001>\n\t\t\t<Aic01Q004/>\n';
     x+='\t\t\t<Aic01Q101>'+g.nc+'</Aic01Q101>\n\t\t\t<Aic01Q101T>00</Aic01Q101T>\n\t\t\t<Aic01Q102>0000</Aic01Q102>\n';
-    x+='\t\t\t<Aic01Q104>'+g.w+'</Aic01Q104>\n';
     x+='\t\t\t<Aic01Q103>'+(g.w==='W300'?'VINHOS ESPUMANTES(E ESPUMOSOS)':'VINHOS TRANQUILOS(N/ESPUMANTE)')+'</Aic01Q103>\n';
+    x+='\t\t\t<Aic01Q104>'+g.w+'</Aic01Q104>\n';
     x+='\t\t\t<Aic01Q201>'+tL2+'</Aic01Q201>\n\t\t\t<Aic01Q202>'+tL2+'</Aic01Q202>\n\t\t\t<Aic01Q203>'+tL+'</Aic01Q203>\n';
     x+='\t\t\t<Aic01Q204>Litros a temperatura de 20 C</Aic01Q204>\n';
     x+='\t\t\t<Aic01Q301>'+xe(ds)+'</Aic01Q301>\n\t\t\t<Aic01Q302>'+xe(ds)+'</Aic01Q302>\n';
@@ -907,7 +929,10 @@ function exportXml(){
   var buf=new Uint8Array(x.length);
   for(var i=0;i<x.length;i++){var c=x.charCodeAt(i);buf[i]=c<256?c:63;}
   dl(new Blob([buf],{type:'application/xml;charset=iso-8859-1'}),'eDIC_'+p.replace(/ /g,'_')+'.xml');
-  toast('✅ XML e-DIC gerado!','ok');
+  // Guardar XML no arquivo histórico Firebase (acessível de qualquer PC)
+  saveHist(x);
+  loadHist();
+  toast('✅ XML e-DIC gerado e guardado no histórico!','ok');
 }
 
 // ═══════════════════════════════════════════
