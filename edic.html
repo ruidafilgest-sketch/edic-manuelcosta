@@ -908,11 +908,14 @@ function exportXml(){
     var ds = tipo+' '+capStr+' '+marcas.join(',');
     x+='\t<Adicao id="'+id+'">\n\t\t<Quadro1Adicao>\n';
     x+='\t\t\t<Aic01Q001>'+id+'</Aic01Q001>\n\t\t\t<Aic01Q004/>\n';
-    x+='\t\t\t<Aic01Q101>'+g.nc+'</Aic01Q101>\n\t\t\t<Aic01Q101T>00</Aic01Q101T>\n\t\t\t<Aic01Q102>0000</Aic01Q102>\n';
+    // Q102: código IEC do tipo de produto
+    // 1774 = Espumante (NC 22041093) | 1773 = Frisante/Regional Minho (NC 220421xx frisantes) | 1772 = restantes vinhos tranquilos
+    var q102 = g.w==='W300'?'1774':(['22042107','22042108','22042109'].indexOf(g.nc)>=0?'1773':'1772');
+    x+='\t\t\t<Aic01Q101>'+g.nc+'</Aic01Q101>\n\t\t\t<Aic01Q101T>00</Aic01Q101T>\n\t\t\t<Aic01Q102>'+q102+'</Aic01Q102>\n';
     x+='\t\t\t<Aic01Q103>'+(g.w==='W300'?'VINHOS ESPUMANTES(E ESPUMOSOS)':'VINHOS TRANQUILOS(N/ESPUMANTE)')+'</Aic01Q103>\n';
     x+='\t\t\t<Aic01Q104>'+g.w+'</Aic01Q104>\n';
     x+='\t\t\t<Aic01Q201>'+tL2+'</Aic01Q201>\n\t\t\t<Aic01Q202>'+tL2+'</Aic01Q202>\n\t\t\t<Aic01Q203>'+tL+'</Aic01Q203>\n';
-    x+='\t\t\t<Aic01Q204>Litros a temperatura de 20 C</Aic01Q204>\n';
+    x+='\t\t\t<Aic01Q204>Litros \xe0 temperatura de 20\xba C</Aic01Q204>\n';
     x+='\t\t\t<Aic01Q301>'+xe(ds)+'</Aic01Q301>\n\t\t\t<Aic01Q302>'+xe(ds)+'</Aic01Q302>\n';
     x+='\t\t\t<Aic01Q401>'+g.grau.toFixed(2)+'</Aic01Q401>\n\t\t\t<Aic01Q402/>\n\t\t\t<Aic01Q403/>\n\t\t\t<Aic01Q501/>\n\t\t\t<Aic01Q502/>\n';
     x+='\t\t</Quadro1Adicao>\n\t\t<Quadro2Adicao>\n\t\t\t<Aic02B001>0</Aic02B001>\n\t\t\t<Aic02Q0>\n';
