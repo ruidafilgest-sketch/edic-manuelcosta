@@ -259,7 +259,7 @@ input:checked+.sl:before{transform:translateX(18px)}
           <div class="ef">
             <div><label>Per&#237;odo</label><input type="text" id="XP" placeholder="ex: Marco 2026"></div>
             <div><label>Data de refer&#234;ncia (&#250;ltimo dia do m&#234;s)</label><input type="date" id="XD"></div>
-            <div><label>Descri&#231;&#227;o da fatura</label><input type="text" id="XF" placeholder="FATURAS MES Marco 2026"></div>
+            <div><label>Descri&#231;&#227;o da fatura</label><input type="text" id="XF" placeholder="FATURAS REFERENTES A 03 2026"></div>
           </div>
           <button class="btn bg" onclick="exportXml()">Gerar XML e-DIC</button>
         </div>
@@ -388,6 +388,14 @@ function saveMaster() {
     toast('✅ Tabela-mestre guardada na cloud!','ok');
     document.getElementById('MSS').textContent = 'Guardado às '+new Date().toLocaleTimeString('pt-PT');
   }).catch(function(e){ load(false); toast('Erro: '+e.message,'err'); });
+}
+
+function descFatura(p){
+  // "01/11/2026 Até 30/11/2026" -> "FATURAS REFERENTES A 11 2026" (mês e ano, nunca entre datas)
+  var m=String(p||'').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})(?:[^\d]+(\d{1,2})\/(\d{1,2})\/(\d{4}))?/);
+  if(!m) return 'FATURAS REFERENTES A '+p;
+  var mes=m[5]||m[2], ano=m[6]||m[3];
+  return 'FATURAS REFERENTES A '+('0'+parseInt(mes,10)).slice(-2)+' '+ano;
 }
 
 function saveHist(xmlStr) {
@@ -579,7 +587,7 @@ function showRes() {
     // Sem pendentes — gerar adições imediatamente
     buildAdds();
     document.getElementById('UA').style.display='none';
-    if(per){document.getElementById('XP').value=per;document.getElementById('XF').value='FATURAS MES '+per;}
+    if(per){document.getElementById('XP').value=per;document.getElementById('XF').value=descFatura(per);}
     var ld=new Date();ld.setDate(0);document.getElementById('XD').value=ld.toISOString().split('T')[0];
     saveHist(); loadHist();
     document.getElementById('ADDS_READY').style.display='block';
@@ -624,7 +632,7 @@ function confirmarPendentes(){
   _fbSet(_fbRef(db,'master'),mmap);
   document.getElementById('PEND_SECTION').style.display='none';
   buildAdds();
-  if(per){document.getElementById('XP').value=per;document.getElementById('XF').value='FATURAS MES '+per;}
+  if(per){document.getElementById('XP').value=per;document.getElementById('XF').value=descFatura(per);}
   var ld=new Date();ld.setDate(0);document.getElementById('XD').value=ld.toISOString().split('T')[0];
   saveHist(); loadHist();
   document.getElementById('ADDS_READY').style.display='block';
